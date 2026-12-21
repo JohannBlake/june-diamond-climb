@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Le Gland Allemand</title>
+<meta name="claude:search" content="A hand-drawn yarn-drawing hide and seek game. Guide June through tall grass, draw loops of wool to call Dudu the sheep or Micro Dudu, listen for humming, and find Johann, the German acorn, before the moon sets.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#174a3a}
+body{font:17px/1.45 "Atkinson Hyperlegible",sans-serif;color:#fff3d6}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(18px,5vw,60px);pointer-events:none}
+#card>div{max-width:480px;background:#ffcf4a;color:#1c2b3a;padding:22px 26px 24px;border-radius:4px 34px 4px 34px;pointer-events:auto}
+h1{font:400 clamp(34px,6vw,52px)/1 Caprasimo,Georgia,serif;margin:0 0 12px}p{margin:0 0 12px}
+button{font:700 17px "Atkinson Hyperlegible",sans-serif;min-height:46px;border:0;padding:0 22px;border-radius:23px;background:#d8322a;color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #1c2b3a;outline-offset:3px}
+#mute{position:fixed;right:14px;top:14px;background:#0008;font-size:14px;min-height:44px;padding:0 16px}
+[hidden]{display:none!important}
+</style></head><body><canvas id="c"></canvas><button id="mute">Sound on</button>
+<div id="card" aria-live="polite"><div><h1 id="h"></h1><div id="t"></div><button id="go"></button></div></div>
+<script>{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a),T=Math.PI*2,D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Each night is printed in its own few inks
+const N=[
+{n:'Night one',bg:'#2f7d5b',a:'#174a3a',b:'#57a56f',cut:'#e9c46a',yarn:'#ff5a3c',time:80,sq:0,dec:1,say:'Somewhere in this meadow, a very German acorn is hiding. He hums when he is nervous.'},
+{n:'The French contingent',bg:'#e58a9b',a:'#9c2f4f',b:'#f6b7b0',cut:'#fbe3c0',yarn:'#1f3f8f',time:80,sq:1,dec:4,say:'The local acorns resent being mistaken for him. Also: a squirrel. Lasso it and it gets a jumper.'},
+{n:'Squirrel weather',bg:'#e39a2d',a:'#8f3f16',b:'#f6c65b',cut:'#fff0c2',yarn:'#0d6b74',time:75,sq:3,dec:4,say:'If a squirrel reaches Johann first, it carries him off and buries him somewhere else.'},
+{n:'Blue hour',bg:'#2c4f9e',a:'#152a5e',b:'#6f97d8',cut:'#c9e0f0',yarn:'#ffd23f',time:75,sq:4,dec:6,say:'He has changed key. He believes this is camouflage.'},
+{n:'Snow, technically',bg:'#dfe9ea',a:'#8fb0b8',b:'#ffffff',cut:'#f3b8a5',yarn:'#d8322a',time:70,sq:5,dec:7,say:'The last night. Follow the wool, June.'}];
+const FR=['Moi ? Je suis de Bordeaux.','Non. Regarde le béret.','Allemand ?! Quelle insulte.','Il est parti par là. Ou pas.','Je suis un gland FRANÇAIS.','Fermé. Revenez mardi.','Encore toi, June.'];
+const DE=['You found me! I had scheduled this for 21:40.','How? I was hiding extremely efficiently.','The squirrel had no reservation.','Ach. It was the Beethoven, wasn’t it.','June. I was never lost. I was waiting punctually.'];
+let W,H,S,ox,oy,L=0,st='menu',june,trail,blades,joh,decs,sq,dudu,mic,prints,bub,moon,pt=null,keys={},t=0,last=0,maxL,patches,hum=0,ni=0,found=0,stars=0;
+function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;const land=innerWidth>innerHeight;const nw=land?1000:620,nh=land?620:1000,ch=W&&nw!==W;S=Math.min(cv.width/nw,cv.height/nh);W=nw;H=nh;ox=(cv.width-W*S)/2;oy=(cv.height-H*S)/2;if(ch)build()}
+function spot(far){let p,i=0;do p={x:R(60,W-60),y:R(110,H-50)};while(++i<80&&(D(p,june)<far||decs.some(d=>D(d,p)<75)));return p}
+function build(){const n=N[L];june={x:W/2,y:H/2,d:1,w:0};trail=[{x:june.x,y:june.y}];decs=[];joh=spot(210);joh.up=0;
+ for(let i=0;i<n.dec;i++){const p=spot(90);if(D(p,joh)>70)decs.push({...p,up:0,s:FR[(i+L)%7]})}
+ sq=Array.from({length:n.sq},(_,i)=>({x:i%2?W-25:25,y:R(120,H-60),wait:5+i*7,jump:0,a:0}));
+ blades=[];for(let y=-20;y<H+30;y+=13)for(let x=-10;x<W+10;x+=12)blades.push({x:x+R(-5,5),y:y+R(-5,5),h:R(17,31),c:Math.random()<.6?0:1,cut:0,p:R(0,6)});
+ blades.sort((a,b)=>a.y-b.y);dudu=null;mic=null;prints=[];bub=null;moon=n.time;maxL=760;found=0}
+const say=(x,y,s,d=2.6)=>bub={x,y,s,d};
+// Sound: Johann hums the Ode to Joy, louder and more often noticed as June gets close
+let ac,mute=false;const ODE=[4,4,5,7,7,5,4,2,0,0,2,4,4,2,2,-9,4,4,5,7,7,5,4,2,0,0,2,4,2,0,0,-9];
+function note(f,v,l=.3,type='triangle',pan=0){if(!ac||mute||v<.003)return;const o=ac.createOscillator(),a=ac.createGain(),p=ac.createStereoPanner(),n=ac.currentTime;o.type=type;o.frequency.value=f;a.gain.setValueAtTime(0,n);a.gain.linearRampToValueAtTime(v,n+.02);a.gain.exponentialRampToValueAtTime(.0005,n+l);p.pan.value=pan;o.connect(a).connect(p).connect(ac.destination);o.start();o.stop(n+l)}
+const baa=k=>{for(let i=0;i<6;i++)setTimeout(()=>note((i%2?300:340)*k,.05,.09,'sawtooth'),i*55)};
+const inside=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i].y>p.y)!==(P[j].y>p.y)&&p.x<(P[j].x-P[i].x)*(p.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)c=!c;return c};
+function cross(a,b,c,d){const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
+function loop(P){let A=0,cx=0,cy=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];A+=p.x*q.y-q.x*p.y;cx+=p.x;cy+=p.y});A=Math.abs(A/2);cx/=P.length;cy/=P.length;if(A<500)return false;
+ for(const s of sq)if(!s.jump&&inside(s,P)){s.jump=1;say(s.x,s.y-30,'Oh. It’s actually quite cosy.');note(660,.08);note(880,.08,.5)}
+ if(A>9500){const B=blades.filter(b=>!b.cut&&inside(b,P));B.sort((a,b)=>(Math.floor(a.y/48)-Math.floor(b.y/48))||(Math.floor(a.y/48)%2?b.x-a.x:a.x-b.x));dudu={x:cx,y:cy,B,i:0,P,d:1,end:1.2,rate:Math.max(90,B.length/1.8)};baa(1)}
+ else{mic={x:cx,y:cy,life:2.6,a:Math.atan2(joh.y-cy,joh.x-cx)+R(-.22,.22),d:1};baa(2.4);const d=D(mic,joh);say(cx,cy-24,d<110?'mèh! (very hot)':d<260?'mèh. (warm)':'…mèh. (far)',2)}
+ return true}
+function walk(dt){let dx=0,dy=0;if(pt){dx=pt.x-june.x;dy=pt.y-june.y;if(Math.hypot(dx,dy)<7)dx=dy=0}
+ const k=(a,b)=>(keys[a]||keys[b])?1:0,kx=k('ArrowRight','d')-k('ArrowLeft','a'),ky=k('ArrowDown','s')-k('ArrowUp','w');if(kx||ky){dx=kx;dy=ky}
+ const m=Math.hypot(dx,dy);if(!m)return;const v=245*dt;june.x=Math.max(15,Math.min(W-15,june.x+dx/m*v));june.y=Math.max(75,Math.min(H-12,june.y+dy/m*v));if(Math.abs(dx/m)>.2)june.d=Math.sign(dx);june.w+=dt*13;
+ const e=trail[trail.length-1];if(D(e,june)>8){const p={x:june.x,y:june.y};for(let i=trail.length-5;i>0;i--)if(cross(trail[i-1],trail[i],e,p)||(i<trail.length-14&&D(trail[i],p)<11)){const P=trail.slice(i);P.push(p);if(loop(P))trail=[p];break}
+  if(trail[trail.length-1]!==p)trail.push(p);let l=0;for(let i=trail.length-1;i>0;i--){l+=D(trail[i],trail[i-1]);if(l>maxL){trail.splice(0,i);break}}}}
+function step(dt){walk(dt);moon-=dt;if(bub&&(bub.d-=dt)<0)bub=null;
+ if(dudu){const d=dudu;for(let n=Math.ceil(d.rate*dt);n--&&d.i<d.B.length;){const b=d.B[d.i++];b.cut=1;d.d=b.x>d.x?1:-1;d.x+=(b.x-d.x)*.12;d.y+=(b.y-d.y)*.12}
+  if(d.i>=d.B.length&&(d.end-=dt)<0){maxL=Math.min(1200,maxL+50);dudu=null}
+  for(const o of[joh,...decs])if(!o.up&&inside(o,d.P)&&d.i>=d.B.length){o.up=1;if(o===joh){say(o.x,o.y-34,'Scheiß… I mean, bonjour.',4);note(523,.1,.6)}else if(!joh.up)say(o.x,o.y-34,o.s)}}
+ if(mic){mic.life-=dt;if(mic.life>.6){mic.x+=Math.cos(mic.a)*62*dt;mic.y+=Math.sin(mic.a)*62*dt;mic.d=Math.cos(mic.a)>0?1:-1;const e=prints[prints.length-1];if(!e||D(e,mic)>11)prints.push({x:mic.x,y:mic.y,l:14})}if(mic.life<0)mic=null}
+ prints=prints.filter(p=>(p.l-=dt)>0);
+ for(const s of sq){if(s.jump||(s.wait-=dt)>0)continue;const a=Math.atan2(joh.y-s.y,joh.x-s.x)+Math.sin(t*1.3+s.x*.01)*1.25;s.x+=Math.cos(a)*34*dt;s.y+=Math.sin(a)*34*dt;s.a=Math.cos(a);if(D(s,joh)<16){const q=spot(170);joh={...q,up:0};say(s.x,s.y-30,'Squirrel moved him! Listen again.',3.5);note(180,.12,.5,'square');s.x=s.x>W/2?25:W-25;s.wait=9}}
+ if((hum-=dt)<0){hum=.36;const k=ODE[ni++%32];if(k>-9)note(262*2**((k+(L===3?-4:0))/12),.17*Math.max(.03,1-D(june,joh)/520)**2,.34,'triangle',Math.max(-1,Math.min(1,(joh.x-june.x)/260)));joh.beat=k>-9?1:0}
+ if(joh.up&&D(june,joh)<30){st='won';found=1;stars=Math.ceil(moon);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>note(f,.12,.7),i*120));
+  L===4?card('Enfin.',`<p>“${DE[4]}”</p><p>June, Johann, Dudu and Micro Dudu sat under one enormous blanket. It had eleven sleeves. Nobody minded.</p>`,'Play again',()=>{L=0;start()}):card('Gefunden!',`<p>“${DE[L]}”</p><p>Found with ${stars} seconds of moon left. He immediately demands a rematch.</p>`,'Next night',()=>{L++;start()})}
+ else if(moon<=0){st='lost';card('The moon went home',`<p>Johann has emerged from behind June, disappointed. “I hummed so clearly.”</p>`,'Hide again',start)}}
+function card(h,b,c,f){$('h').textContent=h;$('t').innerHTML=b;$('go').textContent=c;$('go').onclick=f;$('card').hidden=false;pt=null;keys={}}
+function start(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}build();card(N[L].n,`<p>${N[L].say}</p>`+(L?'':'<p><b>Drag to walk</b> (or arrow keys). June trails wool. Cross your own line to close a loop.</p><p><b>Big loop:</b> Dudu eats the grass inside, uncovering whoever is there.<br><b>Small loop:</b> Micro Dudu trots towards Johann.</p>'),'Into the grass',()=>{$('card').hidden=true;st='play';cv.focus()});st='intro'}
+// Drawing
+const el=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,T);g.fill()},ln=(P,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
+function at(x,y,s,d,f){g.save();g.translate(x,y);g.scale(s*d,s);f();g.restore()}
+function sheep(x,y,s,d,m){at(x,y,s,d,()=>{const k=m?Math.sin(t*22)*4:0;for(const i of[-13,-6,7,13])ln([[i,-10],[i+(i%2?k:-k),2]],'#221d2b',4);for(let i=0;i<9;i++){const a=i/9*T;el(Math.cos(a)*17,-22+Math.sin(a)*10,10,10,'#fff8e6')}el(0,-22,18,12,'#fff8e6');ln([[-6,-25],[-2,-21],[3,-25],[7,-21]],'#d9c9ac',2);el(24,-26+(m?Math.abs(k)*.6:0),8,11,'#221d2b');el(16,-31,6,3,'#221d2b');el(22,-37,8,5,'#fff8e6');el(26,-28,2,2.4,'#fff')})}
+function acorn(o,de){at(o.x,o.y,1,1,()=>{const b=calm?0:Math.sin(t*5+o.x)*1.5;g.translate(0,b);g.fillStyle=de?'#c9772b':'#a0683c';g.beginPath();g.moveTo(-13,-19);g.bezierCurveTo(-14,-2,-4,2,0,6);g.bezierCurveTo(4,2,14,-2,13,-19);g.fill();el(-5,-11,1.8,2.4,'#1c1a22');el(5,-11,1.8,2.4,'#1c1a22');
+ if(de){ln([[-7,-5],[-3,-7],[0,-5],[3,-7],[7,-5]],'#4b2712',2.6);el(0,-20,17,5,'#23513e');g.fillStyle='#2f6b50';g.beginPath();g.moveTo(-11,-21);g.lineTo(-6,-35);g.lineTo(7,-33);g.lineTo(11,-21);g.fill();ln([[-10,-23],[10,-23]],'#ffcf4a',3);ln([[8,-26],[15,-41]],'#fff8e6',4)}
+ else{ln([[-3,-4],[3,-5]],'#1c1a22',2);el(2,-21,17,6,'#263a78');ln([[2,-26],[4,-31]],'#263a78',3)}})}
+function drawJune(){at(june.x,june.y,1.05,june.d,()=>{const k=Math.sin(june.w)*5;ln([[-4,-10],[-4+k,1]],'#1c2b3a',4);ln([[4,-10],[4-k,1]],'#1c2b3a',4);g.fillStyle='#ffcf4a';g.beginPath();g.moveTo(-6,-32);g.lineTo(6,-32);g.lineTo(13,-8);g.lineTo(-13,-8);g.fill();ln([[5,-26],[14,-20]],'#ffcf4a',5);el(-1,-41,12,12,'#3a1d1a');g.fillStyle='#3a1d1a';g.fillRect(-13,-41,13,12);el(3,-39,8,8.5,'#f3bd95');ln([[-5,-47],[9,-47]],'#3a1d1a',5);el(7,-39,1.4,2,'#1c1a22');el(3,-35,2.4,1.5,'#e98672');el(17,-18,7,7,N[L].yarn);ln([[12,-19],[17,-15],[22,-19]],'#fff8',1.4)})}
+function squirrel(s){at(s.x,s.y,.9,s.a<0?-1:1,()=>{ln([[-9,-5],[-19,-13],[-16,-27],[-8,-26]],'#7a2c17',9);el(0,-9,10,9,s.jump?N[L].yarn:'#b04a22');if(s.jump)ln([[-7,-9],[-3,-6],[1,-9],[5,-6],[8,-9]],'#fff8e6',2);el(8,-20,7,7,'#b04a22');el(5,-27,2.5,4,'#b04a22');el(10,-21,1.5,2,'#111')})}
+function bubble(){g.font='700 16px "Atkinson Hyperlegible",sans-serif';const w=g.measureText(bub.s).width+24,x=Math.max(8,Math.min(W-w-8,bub.x-w/2)),y=Math.max(70,bub.y-40);g.fillStyle='#fff8e6';g.beginPath();g.roundRect(x,y,w,32,12);g.fill();g.beginPath();g.moveTo(bub.x-6,y+31);g.lineTo(bub.x+6,y+31);g.lineTo(bub.x,y+41);g.fill();g.fillStyle='#1c2b3a';g.fillText(bub.s,x+12,y+21)}
+function draw(){const n=N[L];g.setTransform(1,0,0,1,0,0);g.fillStyle=n.a;g.fillRect(0,0,cv.width,cv.height);g.setTransform(S,0,0,S,ox,oy);g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.fillStyle=n.bg;g.fillRect(0,0,W,H);
+ g.fillStyle=n.cut;g.beginPath();for(const b of blades)if(b.cut){g.moveTo(b.x+11,b.y-3);g.arc(b.x,b.y-3,11,0,T)}g.fill();
+ for(const c of[0,1]){g.strokeStyle=c?n.b:n.a;g.lineWidth=c?2.4:3.2;g.lineCap='round';g.beginPath();for(const b of blades){if(b.c!==c)continue;if(b.cut){if(c){g.moveTo(b.x-2,b.y);g.lineTo(b.x+2,b.y-4)}continue}const dx=b.x-june.x,dy=b.y-june.y,q=dx*dx+dy*dy,push=q<1500?(dx>0?11:-11):0,j=(b.x-joh.x)**2+(b.y-joh.y)**2<900&&!joh.up?Math.sin(t*17)*3.2:0,s=(calm?0:Math.sin(t*1.7+b.x*.013+b.y*.02)*4)+push+j;g.moveTo(b.x,b.y);g.quadraticCurveTo(b.x+s*.2,b.y-b.h*.6,b.x+s,b.y-b.h*(push?.65:1))}g.stroke()}
+ for(const p of prints){g.globalAlpha=Math.min(1,p.l/4);el(p.x-2,p.y,2.5,3.5,'#fff8e6');el(p.x+4,p.y,2.5,3.5,'#fff8e6')}g.globalAlpha=1;
+ const Y=[...trail.map(p=>[p.x,p.y]),[june.x,june.y]];ln(Y,'#0003',9);ln(Y,n.yarn,5.5);g.setLineDash([2,8]);ln(Y,'#fff9',1.6);g.setLineDash([]);
+ if(dudu)ln([...dudu.P,dudu.P[0]].map(p=>[p.x,p.y]),n.yarn,6);
+ const A=[[june.y,drawJune]];decs.forEach(d=>d.up&&A.push([d.y,()=>acorn(d,0)]));if(joh.up)A.push([joh.y,()=>acorn(joh,1)]);sq.forEach(s=>A.push([s.y,()=>squirrel(s)]));if(dudu)A.push([dudu.y,()=>sheep(dudu.x,dudu.y,1.5,dudu.d,1)]);if(mic)A.push([mic.y,()=>sheep(mic.x,mic.y,.55,mic.d,1)]);
+ if(st==='menu'||st==='won'){sheep(june.x+75,june.y+5,1.7,-1,0);sheep(june.x+135,june.y+12,.55,-1,0)}
+ A.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());if(bub)bubble();
+ const f=1-moon/n.time;ln(Array.from({length:21},(_,i)=>[40+i*(W-240)/20,46-Math.sin(i/20*Math.PI)*24]),'#fff6',2);const mx=40+f*(W-240),my=46-Math.sin(f*Math.PI)*24;el(mx,my,15,15,'#fff3c4');el(mx-4,my-3,3,3,'#e2cf94');el(mx+5,my+4,4,4,'#e2cf94');g.restore()}
+function frame(n){const dt=Math.min(.04,(n-last)/1000||0);last=n;t+=dt;if(st==='play')step(dt);draw();requestAnimationFrame(frame)}
+const pos=e=>{const d=cv.width/innerWidth;pt={x:(e.clientX*d-ox)/S,y:(e.clientY*d-oy)/S}};
+cv.tabIndex=-1;cv.style.outline='none';cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pos(e)};cv.onpointermove=e=>{if(pt)pos(e)};cv.onpointerup=cv.onpointercancel=()=>pt=null;
+addEventListener('keydown',e=>{if(st==='play'&&/^(Arrow|[wasd]$)/.test(e.key)){keys[e.key]=1;e.preventDefault()}});addEventListener('keyup',e=>delete keys[e.key]);addEventListener('blur',()=>{keys={};pt=null});addEventListener('resize',size);
+$('mute').onclick=()=>{mute=!mute;$('mute').textContent=mute?'Sound off':'Sound on'};
+june={x:0,y:0};decs=[];size();build();june.x=W*.42;june.y=H*.3;trail=Array.from({length:40},(_,i)=>({x:june.x*i/39,y:june.y+Math.sin(i/4)*(39-i)*.9}));card('Le Gland Allemand','<p>Johann, a German acorn, is hiding in the long grass. June has a ball of wool, a sheep named Dudu, and a much smaller sheep named Micro Dudu.</p>','Find him',start);
+requestAnimationFrame(frame);
+
+}</script></body></html>
